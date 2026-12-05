@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AssetDNA — Local-First Multi-Media Digital Asset Forensics &amp; Provenance</title>
+<meta name="description" content="Local-first protection, intrinsic fingerprinting, and cryptographic provenance verification for 3D Meshes (GLB / glTF 2.0), Standalone 2D Images (PNG, JPEG, WebP), and Standalone Audio (WAV, FLAC, MP3, OGG).">
+<meta name="theme-color" content="#0a0b0e">
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<meta property="og:type" content="website">
+<meta property="og:title" content="AssetDNA — Local-First Multi-Media Digital Asset Forensics &amp; Provenance">
+<meta property="og:description" content="Embed keyed watermarks into non-destructive derivative exports, sign Ed25519 provenance manifests, and inspect measured evidence for 3D, 2D, and audio assets locally.">
+<meta property="og:url" content="https://mtdewwolf.github.io/assetdna-releases/">
+<meta property="og:image" content="https://mtdewwolf.github.io/assetdna-releases/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="AssetDNA — Local-First Digital Asset Forensics">
+<meta name="twitter:description" content="Rust-powered local-first provenance, intrinsic fingerprinting, and experimental watermarking for 3D GLB, 2D images, and audio.">
+<meta name="twitter:image" content="https://mtdewwolf.github.io/assetdna-releases/og-card.png">
+<style>
+  :root {
+    --bg-0: #0a0b0e;
+    --bg-1: #111318;
+    --bg-2: #171a21;
+    --bg-3: #1e222b;
+    --border: #262b36;
+    --border-hi: #363d4d;
+    --text-0: #f3f4f6;
+    --text-1: #b4bccb;
+    --text-2: #7a8499;
+    --magenta: #db2777;
+    --magenta-soft: rgba(219, 39, 119, 0.14);
+    --magenta-glow: rgba(219, 39, 119, 0.35);
+    --cyan: #22d3ee;
+    --cyan-soft: rgba(34, 211, 238, 0.12);
+    --amber: #f59e0b;
+    --amber-soft: rgba(245, 158, 11, 0.13);
+    --emerald: #10b981;
+    --emerald-soft: rgba(16, 185, 129, 0.13);
+    --rose: #f43f5e;
+    --rose-soft: rgba(244, 63, 94, 0.13);
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --radius: 6px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; background: var(--bg-0); color: var(--text-0); }
+  body {
+    margin: 0;
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.6;
+    background:
+      radial-gradient(circle at 82% 8%, rgba(219, 39, 119, 0.08), transparent 36%),
+      radial-gradient(circle at 12% 24%, rgba(34, 211, 238, 0.05), transparent 34%),
+      linear-gradient(180deg, var(--bg-0) 0%, #0d0f14 100%);
+    color: var(--text-0);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Subtle precision grid overlay */
+  .grid-bg {
+    background-image:
+      linear-gradient(to right, rgba(255,255,255,0.025) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  a { color: inherit; text-decoration: none; }
+  :focus-visible { outline: 2px solid var(--magenta); outline-offset: 2px; }
+
+  .skip-link {
+    position: absolute; left: -9999px; top: 0;
+    background: var(--magenta); color: #fff; padding: 8px 14px; z-index: 100;
+  }
+  .skip-link:focus { left: 12px; top: 12px; }
+
+  .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+
+  /* Top telemetry strip */
+  .telemetry-bar {
+    background: #07080a;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-2);
+    letter-spacing: 0.04em;
+  }
+  .telemetry-inner {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 7px 24px; max-width: 1200px; margin: 0 auto;
+  }
+  .telemetry-group { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+  .dot {
+    display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--emerald); margin-right: 6px; box-shadow: 0 0 8px var(--emerald);
+  }
+  .mono-val { color: var(--text-0); }
+  .mono-mag { color: var(--magenta); }
+  .mono-cya { color: var(--cyan); }
+  .mono-amb { color: var(--amber); }
+
+  /* Header */
+  header {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(10, 11, 14, 0.86);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-inner {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 62px; gap: 16px;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 700; letter-spacing: -0.02em; font-size: 16px;
+  }
+  .brand-mark {
+    width: 28px; height: 28px; border-radius: 5px;
+    border: 1px solid var(--magenta);
+    background: linear-gradient(135deg, rgba(219,39,119,0.28), rgba(34,211,238,0.12));
+    display: grid; place-items: center;
+    font-family: var(--mono); font-size: 11px; color: #fff;
+  }
+  .brand-sub {
+    font-family: var(--mono); font-size: 10px; color: var(--text-2);
+    border: 1px solid var(--border-hi); padding: 2px 6px; border-radius: 3px;
+    text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  nav ul {
+    display: flex; list-style: none; margin: 0; padding: 0; gap: 22px;
+    font-size: 13px; color: var(--text-1);
+  }
+  nav a:hover { color: var(--text-0); }
+  .nav-actions { display: flex; align-items: center; gap: 10px; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 9px 15px; border-radius: var(--radius);
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    border: 1px solid transparent; transition: all 0.16s ease;
+    font-family: var(--sans);
+  }
+  .btn-primary {
+    background: var(--magenta); color: #fff;
+    box-shadow: 0 0 0 1px rgba(219,39,119,0.4), 0 8px 24px -8px var(--magenta-glow);
+  }
+  .btn-primary:hover { background: #be185d; }
+  .btn-ghost {
+    background: var(--bg-2); color: var(--text-0); border-color: var(--border-hi);
+  }
+  .btn-ghost:hover { border-color: var(--text-2); background: var(--bg-3); }
+
+  /* Hero */
+  .hero {
+    padding: 60px 0 56px;
+    border-bottom: 1px solid var(--border);
+  }
+  .hero-grid {
+    display: grid; grid-template-columns: 1.05fr 1.15fr; gap: 36px; align-items: center;
+  }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-family: var(--mono); font-size: 11px; text-transform: uppercase;
+    letter-spacing: 0.1em; color: var(--cyan);
+    background: var(--cyan-soft); border: 1px solid rgba(34,211,238,0.28);
+    padding: 4px 10px; border-radius: 3px; margin-bottom: 18px;
+  }
+  h1 {
+    font-size: clamp(32px, 4.4vw, 52px);
+    line-height: 1.08; letter-spacing: -0.03em; margin: 0 0 18px;
+    font-weight: 750;
+  }
+  h1 .accent { color: var(--magenta); }
+  .hero-lead {
+    font-size: 16px; color: var(--text-1); margin: 0 0 26px; max-width: 56ch;
+  }
+  .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 28px; }
+
+  .spec-strip {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+    border-top: 1px solid var(--border); padding-top: 20px;
+  }
+  .spec-item {
+    background: var(--bg-1); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 11px 13px;
+  }
+  .spec-label {
+    font-family: var(--mono); font-size: 10px; text-transform: uppercase;
+    color: var(--text-2); letter-spacing: 0.06em; display: block;
+  }
+  .spec-value {
+    font-family: var(--mono); font-size: 14px; font-weight: 600; color: var(--text-0);
+    margin-top: 3px; display: block;
+  }
+
+  /* Interactive Instrument Viewport */
+  .instrument-panel {
+    background: var(--bg-1);
+    border: 1px solid var(--border-hi);
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.75);
+  }
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; background: var(--bg-2); border-bottom: 1px solid var(--border);
+    font-family: var(--mono); font-size: 11px; color: var(--text-2);
+  }
+  .panel-dots { display: flex; gap: 6px; align-items: center; }
+  .panel-dots span {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--border-hi);
+  }
+  .panel-dots span:first-child { background: var(--magenta); }
+  .canvas-wrap {
+    position: relative; height: 370px; background: #090b0f; overflow: hidden;
+  }
+  #torusCanvas { width: 100%; height: 100%; display: block; cursor: grab; }
+  #torusCanvas:active { cursor: grabbing; }
+
+  .hud-overlay {
+    position: absolute; inset: 12px; pointer-events: none;
+    display: flex; flex-direction: column; justify-content: space-between;
+    font-family: var(--mono); font-size: 11px;
+  }
+  .hud-top, .hud-bottom {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+  }
+  .hud-chip {
+    background: rgba(10, 11, 14, 0.82); border: 1px solid var(--border);
+    padding: 5px 9px; border-radius: 4px; color: var(--text-1);
+    backdrop-filter: blur(4px);
+  }
+  .hud-chip strong { color: var(--text-0); font-weight: 600; }
+
+  .layer-controls {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    border-top: 1px solid var(--border); background: var(--bg-2);
+  }
+  .layer-toggle {
+    appearance: none; background: transparent; border: none;
+    border-right: 1px solid var(--border);
+    padding: 11px 10px; text-align: left; cursor: pointer;
+    color: var(--text-2); font-family: var(--mono); font-size: 11px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .layer-toggle:last-child { border-right: none; }
+  .layer-toggle:hover { background: var(--bg-3); color: var(--text-0); }
+  .layer-toggle[aria-pressed="true"] {
+    background: rgba(219, 39, 119, 0.1); color: var(--text-0);
+    box-shadow: inset 0 2px 0 var(--magenta);
+  }
+  .layer-toggle[data-layer="l7"][aria-pressed="true"] {
+    background: rgba(34, 211, 238, 0.09); box-shadow: inset 0 2px 0 var(--cyan);
+  }
+  .layer-toggle[data-layer="l3"][aria-pressed="true"] {
+    background: rgba(245, 158, 11, 0.09); box-shadow: inset 0 2px 0 var(--amber);
+  }
+  .layer-toggle[data-layer="l1"][aria-pressed="true"] {
+    background: rgba(16, 185, 129, 0.09); box-shadow: inset 0 2px 0 var(--emerald);
+  }
+  .layer-code { display: block; font-weight: 700; margin-bottom: 2px; }
+  .layer-sub { display: block; font-size: 10px; opacity: 0.78; }
+
+  /* Sections */
+  section { padding: 68px 0; border-bottom: 1px solid var(--border); }
+  .section-head {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+    gap: 16px; margin-bottom: 32px;
+  }
+  .section-kicker {
+    font-family: var(--mono); font-size: 11px; text-transform: uppercase;
+    letter-spacing: 0.1em; color: var(--magenta); margin-bottom: 8px; display: block;
+  }
+  h2 {
+    font-size: clamp(24px, 3vw, 34px); letter-spacing: -0.025em;
+    margin: 0; line-height: 1.15;
+  }
+  .section-desc { color: var(--text-1); max-width: 58ch; margin: 8px 0 0; }
+
+  /* Evidence Layer Cards */
+  .evidence-split {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 24px;
+  }
+  .evidence-banner {
+    background: var(--bg-1); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px 20px;
+  }
+  .evidence-banner.wm { border-left: 3px solid var(--magenta); }
+  .evidence-banner.fp { border-left: 3px solid var(--cyan); }
+  .evidence-banner h3 {
+    margin: 0 0 6px; font-size: 15px; display: flex; align-items: center; gap: 8px;
+  }
+  .evidence-banner p { margin: 0; font-size: 13.5px; color: var(--text-1); }
+
+  .cards-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .card {
+    background: var(--bg-1); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+  }
+  .card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .badge {
+    font-family: var(--mono); font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.06em; padding: 3px 7px; border-radius: 3px; font-weight: 600;
+  }
+  .badge-exp { background: var(--amber-soft); color: var(--amber); border: 1px solid rgba(245,158,11,0.35); }
+  .badge-core { background: var(--cyan-soft); color: var(--cyan); border: 1px solid rgba(34,211,238,0.3); }
+  .badge-meta { background: var(--emerald-soft); color: var(--emerald); border: 1px solid rgba(16,185,129,0.3); }
+  .badge-pass { background: var(--emerald-soft); color: var(--emerald); border: 1px solid rgba(16,185,129,0.35); }
+  .badge-fail { background: var(--rose-soft); color: var(--rose); border: 1px solid rgba(244,63,94,0.35); }
+  .badge-ctrl { background: var(--cyan-soft); color: var(--cyan); border: 1px solid rgba(34,211,238,0.35); }
+
+  .card h3 { margin: 0; font-size: 16px; letter-spacing: -0.01em; }
+  .card .algo-id {
+    font-family: var(--mono); font-size: 12px; color: var(--magenta); margin-top: 4px; display: block;
+  }
+  .card p { margin: 0; font-size: 13.5px; color: var(--text-1); }
+  .metric-box {
+    background: var(--bg-0); border: 1px solid var(--border);
+    border-radius: 4px; padding: 9px 11px; font-family: var(--mono); font-size: 11.5px;
+    color: var(--text-1);
+  }
+  .metric-box strong { color: var(--text-0); }
+
+  /* Adversarial Benchmark Explorer */
+  .bench-toolbar {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 12px; margin-bottom: 18px;
+  }
+  .filter-group { display: flex; flex-wrap: wrap; gap: 8px; }
+  .filter-btn {
+    background: var(--bg-1); color: var(--text-1); border: 1px solid var(--border-hi);
+    font-family: var(--mono); font-size: 12px; padding: 7px 12px; border-radius: 4px;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .filter-btn:hover { color: var(--text-0); border-color: var(--text-2); }
+  .filter-btn.active {
+    background: var(--magenta-soft); color: #fff; border-color: var(--magenta);
+  }
+  .bench-summary {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px;
+  }
+  .sum-tile {
+    background: var(--bg-1); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px 16px;
+  }
+  .sum-tile .num { font-family: var(--mono); font-size: 24px; font-weight: 700; display: block; }
+  .sum-tile .lbl { font-size: 12px; color: var(--text-2); }
+
+  .table-wrap {
+    overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius);
+    background: var(--bg-1);
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+  th {
+    font-family: var(--mono); font-size: 11px; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--text-2);
+    background: var(--bg-2); padding: 11px 14px; border-bottom: 1px solid var(--border);
+  }
+  td { padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  .td-mono { font-family: var(--mono); font-size: 12px; }
+
+  .integrity-note {
+    margin-top: 16px; padding: 14px 16px;
+    background: rgba(245, 158, 11, 0.07);
+    border: 1px solid rgba(245, 158, 11, 0.28);
+    border-radius: var(--radius); font-size: 13px; color: var(--text-1);
+  }
+  .integrity-note strong { color: var(--amber); }
+
+  /* Architecture + CLI Quickstart */
+  .two-col { display: grid; grid-template-columns: 1fr 1.1fr; gap: 28px; align-items: start; }
+  .arch-list { display: grid; gap: 12px; }
+  .arch-row {
+    background: var(--bg-1); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px 16px;
+    display: grid; grid-template-columns: 145px 1fr; gap: 14px; align-items: baseline;
+  }
+  .arch-key { font-family: var(--mono); font-size: 12px; color: var(--cyan); font-weight: 600; }
+  .arch-val { font-size: 13.5px; color: var(--text-1); }
+  .arch-val code {
+    font-family: var(--mono); font-size: 12px; color: var(--text-0);
+    background: var(--bg-2); padding: 1px 5px; border-radius: 3px;
+  }
+
+  .terminal {
+    background: #08090c; border: 1px solid var(--border-hi);
+    border-radius: 8px; overflow: hidden;
+  }
+  .term-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 14px; background: var(--bg-2); border-bottom: 1px solid var(--border);
+    font-family: var(--mono); font-size: 11px; color: var(--text-2);
+  }
+  .copy-btn {
+    background: var(--bg-3); color: var(--text-0); border: 1px solid var(--border-hi);
+    font-family: var(--mono); font-size: 11px; padding: 4px 9px; border-radius: 4px;
+    cursor: pointer;
+  }
+  .copy-btn:hover { border-color: var(--magenta); }
+  pre {
+    margin: 0; padding: 18px; overflow-x: auto;
+    font-family: var(--mono); font-size: 12.5px; line-height: 1.65; color: #d6dde8;
+  }
+  .c-dim { color: #647087; }
+  .c-cmd { color: var(--cyan); }
+  .c-flag { color: var(--amber); }
+  .c-ok { color: var(--emerald); }
+  .c-mag { color: var(--magenta); }
+
+  footer {
+    padding: 36px 0 48px; color: var(--text-2); font-size: 13px;
+  }
+  .footer-inner {
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px;
+    align-items: center;
+  }
+  .footer-mono { font-family: var(--mono); font-size: 11.5px; }
+
+  @media (max-width: 980px) {
+    .hero-grid, .two-col, .evidence-split { grid-template-columns: 1fr; }
+    .cards-4, .bench-summary { grid-template-columns: repeat(2, 1fr); }
+    nav ul { display: none; }
+  }
+  @media (max-width: 600px) {
+    .cards-4, .bench-summary, .spec-strip, .layer-controls { grid-template-columns: 1fr; }
+    .arch-row { grid-template-columns: 1fr; gap: 4px; }
+    .layer-toggle { border-right: none; border-bottom: 1px solid var(--border); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body class="grid-bg">
+<a href="#main" class="skip-link">Skip to main content</a>
+
+<div class="telemetry-bar" role="region" aria-label="Measured system telemetry">
+  <div class="telemetry-inner">
+    <div class="telemetry-group">
+      <span><span class="dot" aria-hidden="true"></span>LOCAL-FIRST VAULT: <span class="mono-val">SQLITE + CHACHA20-POLY1305</span></span>
+      <span>MODALITIES: <span class="mono-val">3D GLB &bull; 2D PNG &bull; PCM WAV</span></span>
+    </div>
+    <div class="telemetry-group">
+      <span>3D RMSE: <span class="mono-mag">0.000995</span></span>
+      <span>2D PSNR: <span class="mono-amb">43.04 dB</span></span>
+      <span>AUDIO SNR: <span class="mono-cya">20.20 dB</span></span>
+      <span>NEG CONTROLS: <span class="mono-val">0 FP</span></span>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="container nav-inner">
+    <a href="#" class="brand">
+      <span class="brand-mark" aria-hidden="true">AD</span>
+      <span>AssetDNA</span>
+      <span class="brand-sub">Forensic Studio</span>
+    </a>
+    <nav aria-label="Primary">
+      <ul>
+        <li><a href="#evidence">Evidence Layers</a></li>
+        <li><a href="#benchmarks">Adversarial Benchmarks</a></li>
+        <li><a href="#architecture">Local-First Stack</a></li>
+        <li><a href="#quickstart">CLI Quickstart</a></li>
+      </ul>
+    </nav>
+    <div class="nav-actions">
+      <a href="#benchmarks" class="btn btn-ghost">Measured Results</a>
+      <a href="https://github.com/mtdewwolf/assetdna-releases/releases" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Download CLI</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <span class="eyebrow">Developer Preview v0.1 &bull; Rust Core &bull; 3D GLB &bull; 2D Images &bull; Audio</span>
+        <h1>Forensic provenance for <span class="accent">3D, 2D &amp; audio assets</span>, built like an instrument.</h1>
+        <p class="hero-lead">
+          AssetDNA is a local-first protection, intrinsic fingerprinting, and forensic verification platform for 3D meshes,
+          standalone 2D images, and standalone audio. Embed keyed watermarks into non-destructive derivative exports, sign
+          Ed25519 provenance manifests, and inspect measured evidence without uploading source media to a cloud.
+        </p>
+        <div class="hero-cta">
+          <a href="https://github.com/mtdewwolf/assetdna-releases/releases" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Download CLI Binaries</a>
+          <a href="#quickstart" class="btn btn-ghost">CLI Quickstart</a>
+          <a href="#benchmarks" class="btn btn-ghost">39 Adversarial Cases</a>
+        </div>
+        <div class="spec-strip">
+          <div class="spec-item">
+            <span class="spec-label">Source Safety</span>
+            <span class="spec-value">Non-Destructive</span>
+          </div>
+          <div class="spec-item">
+            <span class="spec-label">Key Isolation</span>
+            <span class="spec-value">Sign &ne; Watermark</span>
+          </div>
+          <div class="spec-item">
+            <span class="spec-label">Audit Trail</span>
+            <span class="spec-value">SHA-256 Chain</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="instrument-panel" aria-label="Interactive 3D procedural torus forensic visualizer">
+        <div class="panel-header">
+          <div class="panel-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+          <span>VIEWPORT // PROCEDURAL TORUS (1,617 VERTS, STANDARD PROFILE)</span>
+          <span id="fpsReadout">DRAG TO ORBIT</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="torusCanvas" width="640" height="370" aria-label="Interactive 3D wireframe torus with selectable forensic evidence layers"></canvas>
+          <div class="hud-overlay">
+            <div class="hud-top">
+              <div class="hud-chip" id="hudPrimary">
+                ACTIVE: <strong>L2 geom-radial-qim-v1</strong> (64 radial shells)
+              </div>
+              <div class="hud-chip">
+                ID: <strong style="color:var(--magenta)">ADNA-7F3A-9C21-4E08</strong>
+              </div>
+            </div>
+            <div class="hud-bottom">
+              <div class="hud-chip" id="hudMetric">
+                RMSE: <strong>0.000348</strong> &bull; MAX: <strong>0.000600</strong>
+              </div>
+              <div class="hud-chip">
+                GLTF_VALIDATOR: <strong style="color:var(--emerald)">0 ERR / 0 WARN</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="layer-controls" role="group" aria-label="Toggle forensic layers">
+          <button class="layer-toggle" data-layer="l1" aria-pressed="true" type="button">
+            <span class="layer-code" style="color:var(--emerald)">L1 METADATA</span>
+            <span class="layer-sub">extras.assetdna</span>
+          </button>
+          <button class="layer-toggle" data-layer="l2" aria-pressed="true" type="button">
+            <span class="layer-code" style="color:var(--magenta)">L2 GEOM QIM</span>
+            <span class="layer-sub">Experimental &bull; 64-bit</span>
+          </button>
+          <button class="layer-toggle" data-layer="l3" aria-pressed="false" type="button">
+            <span class="layer-code" style="color:var(--amber)">L3 TEX DCT</span>
+            <span class="layer-sub">Experimental &bull; 43.04 dB</span>
+          </button>
+          <button class="layer-toggle" data-layer="l7" aria-pressed="true" type="button">
+            <span class="layer-code" style="color:var(--cyan)">L7 GEOM FP</span>
+            <span class="layer-sub">Intrinsic Similarity</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="evidence">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="section-kicker">Forensic Separation of Evidence</span>
+          <h2>Four layered signals. Two strictly distinct evidence classes.</h2>
+          <p class="section-desc">
+            AssetDNA never conflates cryptographic watermark recovery with geometric similarity scoring, and never labels
+            an asset as &ldquo;stolen&rdquo; or claims automatic court admissibility.
+          </p>
+        </div>
+      </div>
+
+      <div class="evidence-split">
+        <div class="evidence-banner wm">
+          <h3><span class="badge badge-exp">Class A</span> Keyed Watermark Recovery (3D, 2D &amp; Audio)</h3>
+          <p>
+            Requires the vault&rsquo;s secret watermarking key (strictly separated from Ed25519 signing keys). Recovers an
+            authenticated 64-bit payload (32-bit token + 32-bit HMAC-SHA-256) via <code>geom-radial-qim-v1</code> (3D),
+            <code>tex-dct-qim-v1</code> (2D/textures), or <code>audio-stft-qim-v1</code> (audio) with <strong>0 false positives</strong>
+            across all tested negative controls. All watermark algorithms are honestly labeled <strong>Experimental</strong>.
+          </p>
+        </div>
+        <div class="evidence-banner fp">
+          <h3><span class="badge badge-core">Class B</span> Intrinsic Fingerprints (L7: 3D, 2D &amp; Audio)</h3>
+          <p>
+            Keyless, non-destructive content descriptors computed directly from geometry (<code>geom-fp-v1</code>),
+            pixels (<code>img-fp-v1</code>), or PCM audio (<code>audio-fp-v1</code>). Reported strictly as similarity scores
+            alongside reference baselines&mdash;never conflated with cryptographic watermark recovery.
+          </p>
+        </div>
+      </div>
+
+      <div class="cards-4">
+        <article class="card">
+          <div>
+            <div class="card-top">
+              <span class="td-mono" style="color:var(--text-2)">LAYER 1</span>
+              <span class="badge badge-meta">Metadata</span>
+            </div>
+            <h3>Multi-Media Metadata</h3>
+            <span class="algo-id">glTF extras &bull; PNG tEXt &bull; RIFF ADNA</span>
+            <p style="margin-top:10px">
+              Non-destructive provenance envelopes across GLB/glTF 2.0 (<code>asset.extras.assetdna</code>),
+              lossless PNG (<code>tEXt</code>), and uncompressed 16-bit PCM WAV (RIFF <code>ADNA</code>) with
+              <code>ADNA-XXXX-XXXX-XXXX</code> IDs and Ed25519 manifests.
+            </p>
+          </div>
+          <div class="metric-box">
+            <strong>Hardened I/O:</strong> <code>gltf_validator</code> 0 err/warn; PNG/JPEG/WebP bomb limits; pure-Rust WAV/FLAC/MP3/OGG via <code>symphonia</code> &amp; <code>hound</code>.
+          </div>
+        </article>
+
+        <article class="card">
+          <div>
+            <div class="card-top">
+              <span class="td-mono" style="color:var(--text-2)">LAYER 2</span>
+              <span class="badge badge-exp">Experimental</span>
+            </div>
+            <h3>3D Radial Shell QIM</h3>
+            <span class="algo-id">geom-radial-qim-v1</span>
+            <p style="margin-top:10px">
+              64 radial quantile shells embedding a 64-bit payload (32-bit token + 32-bit HMAC-SHA-256) with closed-loop
+              <code>f32</code> verification on GLB exports.
+            </p>
+          </div>
+          <div class="metric-box">
+            <strong>Measured single run (1,617-vert torus, standard):</strong><br>
+            RMSE <code>0.000348</code> &bull; Max disp. <code>0.000600</code>
+          </div>
+        </article>
+
+        <article class="card">
+          <div>
+            <div class="card-top">
+              <span class="td-mono" style="color:var(--text-2)">LAYER 3 &amp; 4</span>
+              <span class="badge badge-exp">Experimental</span>
+            </div>
+            <h3>2D Image &amp; Audio QIM</h3>
+            <span class="algo-id">tex-dct-qim-v1 &bull; audio-stft-qim-v1</span>
+            <p style="margin-top:10px">
+              8&times;8 YCbCr DCT-II for standalone PNG/JPEG/WebP &amp; GLB textures, plus 64-band differential STFT
+              (800&ndash;4640 Hz, 4096-pt FFT) for WAV/FLAC/MP3/OGG exported as uncompressed 16-bit PCM WAV.
+            </p>
+          </div>
+          <div class="metric-box">
+            <strong>Measured single run (standard):</strong><br>
+            2D: PSNR <code>43.04 dB</code> (MAE <code>1.35</code>) &bull; Audio: SNR <code>19.54 dB</code>
+          </div>
+        </article>
+
+        <article class="card">
+          <div>
+            <div class="card-top">
+              <span class="td-mono" style="color:var(--text-2)">LAYER 7</span>
+              <span class="badge badge-core">Fingerprints</span>
+            </div>
+            <h3>Intrinsic Multi-Media Fingerprints</h3>
+            <span class="algo-id">geom-fp-v1 &bull; img-fp-v1 &bull; audio-fp-v1</span>
+            <p style="margin-top:10px">
+              Invariant shape descriptors (3D), 64-bit 2D DCT pHash + color/Sobel/alpha histograms (2D), and 32-bin
+              log-frequency + spectral-flux + 64-bit band-delta signatures (Audio).
+            </p>
+          </div>
+          <div class="metric-box">
+            <strong>Under watermark known limits:</strong><br>
+            3D: <code>0.8994&ndash;0.9998</code> &bull; 2D: <code>0.9848&ndash;0.9860</code> &bull; Audio (all pass): <code>0.9595&ndash;0.9857</code>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="benchmarks">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="section-kicker">Measured Adversarial Suite</span>
+          <h2>Honest empirical boundaries, including known failures.</h2>
+          <p class="section-desc">
+            Every result below is from a single retained CLI run (<code>docs/benchmarks/*.json</code>, fresh per-run keys)
+            across the 3 documented fixtures: procedural <code>torus</code> (1,617 verts + conditional 256&times;256 base-color texture),
+            512&times;512 standalone <code>pattern-png</code>, and 4s 44.1 kHz stereo <code>synth-wav</code> (<code>standard</code> profile).
+            Failed watermark cases are recorded transparently alongside Layer 7 similarity.
+          </p>
+        </div>
+      </div>
+
+      <div class="bench-summary">
+        <div class="sum-tile">
+          <span class="num" style="color:var(--text-0)">39</span>
+          <span class="lbl">Total Across 3 Fixtures (16 3D + 5 Cond. Tex + 9 Image + 9 Audio)</span>
+        </div>
+        <div class="sum-tile">
+          <span class="num" style="color:var(--emerald)">32 PASS</span>
+          <span class="lbl">24 Attack Survivals + 8 Negative Controls</span>
+        </div>
+        <div class="sum-tile">
+          <span class="num" style="color:var(--cyan)">0 FP</span>
+          <span class="lbl">False Positives Across All Negative Controls</span>
+        </div>
+        <div class="sum-tile">
+          <span class="num" style="color:var(--rose)">7 FAIL</span>
+          <span class="lbl">Documented Known Limits (5 3D + 2 Image)</span>
+        </div>
+      </div>
+
+      <div class="bench-toolbar">
+        <div class="filter-group" role="tablist" aria-label="Filter adversarial cases">
+          <button class="filter-btn active" data-filter="all" type="button">All Cases (39)</button>
+          <button class="filter-btn" data-filter="geom-pass" type="button">3D Geom PASS (8)</button>
+          <button class="filter-btn" data-filter="geom-fail" type="button">Known Limits (7)</button>
+          <button class="filter-btn" data-filter="tex" type="button">GLB Tex (5)</button>
+          <button class="filter-btn" data-filter="img" type="button">2D Image (9)</button>
+          <button class="filter-btn" data-filter="audio" type="button">Audio (9)</button>
+          <button class="filter-btn" data-filter="controls" type="button">Neg Controls (8)</button>
+        </div>
+        <span class="td-mono" style="color:var(--text-2)" id="rowCount">Showing 39 of 39 cases</span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Suite</th>
+              <th>Adversarial Transform / Control</th>
+              <th>Watermark Outcome</th>
+              <th>Forensic Observation</th>
+            </tr>
+          </thead>
+          <tbody id="benchBody"></tbody>
+        </table>
+      </div>
+
+      <div class="integrity-note">
+        <strong>Forensic Integrity Statement:</strong> No watermark is unremovable. When heavy destructive transforms
+        defeat <code>geom-radial-qim-v1</code> (10-bit quantization, 0.25% vertex noise, 1.35&times; non-uniform scaling,
+        Laplacian smoothing, 65% partial geometry crop) or <code>tex-dct-qim-v1</code> (JPEG Q50, 75% bilinear downscale),
+        AssetDNA reports watermark recovery as <strong>FAIL</strong> and surfaces Layer 7 intrinsic similarity
+        (<code>geom-fp-v1</code> <code>0.8994&ndash;0.9998</code> vs <code>0.8390</code> unrelated; <code>img-fp-v1</code>
+        <code>0.9848&ndash;0.9860</code>) strictly as a separate, non-conclusive evidence class.
+      </div>
+    </div>
+  </section>
+
+  <section id="architecture">
+    <div class="container two-col">
+      <div>
+        <span class="section-kicker">Local-First Architecture</span>
+        <h2>Zero cloud lock-in. Audited cryptographic primitives.</h2>
+        <p class="section-desc" style="margin-bottom:22px">
+          Your unreleased characters, environments, and keys never leave your workstation or studio network.
+          All core processing is compiled in Rust with strict separation between signing and watermarking keys.
+        </p>
+        <div class="arch-list">
+          <div class="arch-row">
+            <span class="arch-key">Rust Workspace</span>
+            <span class="arch-val">
+              <code>assetdna-crypto</code>, <code>assetdna-formats</code>, <code>assetdna-fingerprint</code>,
+              <code>assetdna-watermark</code>, <code>assetdna-registry</code>, <code>assetdna-forensics</code>,
+              <code>assetdna-cli</code>
+            </span>
+          </div>
+          <div class="arch-row">
+            <span class="arch-key">Local SQLite Vault</span>
+            <span class="arch-val">
+              Bundled <code>rusqlite</code> registry, keys encrypted at rest with <code>ChaCha20-Poly1305</code>,
+              tamper-evident <code>SHA-256</code> hash-chained audit log.
+            </span>
+          </div>
+          <div class="arch-row">
+            <span class="arch-key">Cryptography</span>
+            <span class="arch-val">
+              Standard audited crates only: <code>sha2</code>, <code>hmac</code>, <code>ed25519-dalek</code>,
+              <code>chacha20poly1305</code>. Zero custom crypto.
+            </span>
+          </div>
+          <div class="arch-row">
+            <span class="arch-key">Desktop &amp; API</span>
+            <span class="arch-val">
+              <code>Tauri v2</code> + React Studio with unified <code>AssetPreview</code> (Three.js 3D viewer, 2D original/protected
+              inspector, and Audio waveform playback inspector) paired with a local <code>Bun</code> + <code>Hono</code> API.
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div id="quickstart">
+        <span class="section-kicker">CLI Quickstart &amp; Local Studio</span>
+        <h2 style="margin-bottom:14px">Non-destructive workflow in 4 commands.</h2>
+        <div class="terminal">
+          <div class="term-bar">
+            <span>bash &mdash; assetdna-cli</span>
+            <button class="copy-btn" id="copyCliBtn" type="button">Copy commands</button>
+          </div>
+          <pre id="cliSnippet"><span class="c-dim"># 1. Initialize local encrypted vault &amp; generate multi-media fixtures</span>
+<span class="c-cmd">assetdna init</span> <span class="c-flag">--vault</span> ./studio-vault
+<span class="c-cmd">assetdna generate-fixture</span> <span class="c-flag">--kind</span> torus <span class="c-flag">--output</span> ./hero_torus.glb
+<span class="c-cmd">assetdna generate-fixture</span> <span class="c-flag">--kind</span> pattern-png <span class="c-flag">--output</span> ./pattern.png
+<span class="c-cmd">assetdna generate-fixture</span> <span class="c-flag">--kind</span> synth-wav <span class="c-flag">--output</span> ./synth.wav
+
+<span class="c-dim"># 2. Register source asset (GLB, PNG/JPEG/WebP, or WAV/FLAC/MP3/OGG)</span>
+<span class="c-cmd">ADNA_ID=$(assetdna register ./hero_torus.glb --vault ./studio-vault --json | python3 -c "import sys,json; print(json.load(sys.stdin)['asset']['display_id'])")</span>
+<span class="c-ok"># Sample output: ADNA-7F3A-9C21-4E08</span>
+
+<span class="c-dim"># 3. Export non-destructive protected derivative (GLB, PNG, or uncompressed 16-bit WAV)</span>
+<span class="c-cmd">assetdna protect</span> "$ADNA_ID" <span class="c-flag">--output</span> ./hero_torus_protected.glb <span class="c-flag">--profile</span> standard <span class="c-flag">--vault</span> ./studio-vault
+
+<span class="c-dim"># 4. Verify watermark recovery &amp; compare intrinsic fingerprint separately</span>
+<span class="c-cmd">assetdna verify</span> ./hero_torus_protected.glb <span class="c-flag">--vault</span> ./studio-vault
+<span class="c-ok"># Sample output: Watermark (L2): true (MAC verified: true) | Matched asset: hero_torus</span>
+<span class="c-cmd">assetdna compare</span> ./hero_torus.glb ./hero_torus_protected.glb <span class="c-flag">--vault</span> ./studio-vault
+<span class="c-mag"># Sample output: Fingerprint similarity (geom-fp-v1): 0.9999 (distinct from watermark)</span></pre>
+        </div>
+        <div class="metric-box" style="margin-top:14px">
+          <strong>Install prebuilt CLI:</strong> Download verified Linux, macOS, or Windows binaries + SHA-256 checksums from <a href="https://github.com/mtdewwolf/assetdna-releases/releases" target="_blank" rel="noopener noreferrer" style="color:var(--magenta);text-decoration:underline">AssetDNA Releases</a>, extract <code>assetdna</code> onto your <code>PATH</code>, and run the 4 commands above.
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container footer-inner">
+    <div class="footer-mono">
+      <strong>AssetDNA</strong> &mdash; Local-first 3D, 2D image, and audio asset protection, fingerprinting, and forensic verification.
+    </div>
+    <div class="footer-mono">
+      <a href="https://github.com/mtdewwolf/assetdna-releases/releases" target="_blank" rel="noopener noreferrer" style="color:var(--text-1)">Releases</a> &bull;
+      <a href="#evidence" style="color:var(--text-1)">Evidence Layers</a> &bull;
+      <a href="#benchmarks" style="color:var(--text-1)">Benchmarks</a> &bull;
+      <a href="#quickstart" style="color:var(--text-1)">CLI Quickstart</a> &bull;
+      &copy; 2026 AssetDNA &mdash; All Rights Reserved
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  // --- 1. Interactive 3D Wireframe Torus Canvas Visualizer ---
+  const canvas = document.getElementById('torusCanvas');
+  const ctx = canvas.getContext('2d');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const layers = { l1: true, l2: true, l3: false, l7: true };
+  let rotX = 0.55, rotY = 0.35, dragging = false, lastX = 0, lastY = 0;
+
+  // Generate procedural torus geometry (matches 1,617-vertex scale visually at smooth frame rate)
+  const U = 44, V = 24, R = 1.15, r = 0.44;
+  const pts = [];
+  for (let i = 0; i < U; i++) {
+    const u = (i / U) * Math.PI * 2;
+    for (let j = 0; j < V; j++) {
+      const v = (j / V) * Math.PI * 2;
+      const x = (R + r * Math.cos(v)) * Math.cos(u);
+      const y = (R + r * Math.cos(v)) * Math.sin(u);
+      const z = r * Math.sin(v);
+      const rad = Math.hypot(x, y, z);
+      pts.push({ x, y, z, i, j, rad, shell: Math.floor(((rad - (R - r)) / (2 * r)) * 64) });
+    }
+  }
+
+  function project(p, w, h) {
+    const cx = Math.cos(rotX), sx = Math.sin(rotX);
+    const cy = Math.cos(rotY), sy = Math.sin(rotY);
+    const y1 = p.y * cx - p.z * sx;
+    const z1 = p.y * sx + p.z * cx;
+    const x2 = p.x * cy + z1 * sy;
+    const z2 = -p.x * sy + z1 * cy;
+    const fov = 3.8;
+    const scale = Math.min(w, h) * 0.42 * (fov / (fov + z2 + 2.1));
+    return { x: w * 0.5 + x2 * scale, y: h * 0.5 + y1 * scale, z: z2 };
+  }
+
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(320, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(240, Math.floor(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+
+  let tick = 0;
+  function render() {
+    const rect = canvas.getBoundingClientRect();
+    const w = rect.width, h = rect.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // Subtle radial reticle
+    ctx.strokeStyle = 'rgba(255,255,255,0.045)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(w / 2, h / 2, Math.min(w, h) * 0.42, 0, Math.PI * 2);
+    ctx.stroke();
+
+    const projected = pts.map(p => project(p, w, h));
+
+    // Base wireframe mesh
+    ctx.lineWidth = 0.85;
+    for (let i = 0; i < U; i++) {
+      for (let j = 0; j < V; j++) {
+        const a = projected[i * V + j];
+        const b = projected[((i + 1) % U) * V + j];
+        const c = projected[i * V + ((j + 1) % V)];
+        const depthAlpha = Math.max(0.1, Math.min(0.45, (1.4 - a.z) * 0.22));
+        ctx.strokeStyle = `rgba(180, 188, 203, ${depthAlpha.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.lineTo(c.x, c.y);
+        ctx.stroke();
+      }
+    }
+
+    // L2: Radial quantile shell modulation highlights (magenta)
+    if (layers.l2) {
+      for (let k = 0; k < pts.length; k += 2) {
+        const p = pts[k], q = projected[k];
+        if ((p.shell + Math.floor(tick * 0.12)) % 8 === 0) {
+          ctx.fillStyle = q.z < 0.2 ? 'rgba(219, 39, 119, 0.92)' : 'rgba(219, 39, 119, 0.35)';
+          ctx.fillRect(q.x - 1.6, q.y - 1.6, 3.2, 3.2);
+        }
+      }
+    }
+
+    // L3: Texture 8x8 DCT-II grid overlay (amber)
+    if (layers.l3) {
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.42)';
+      ctx.lineWidth = 1;
+      const gx = w * 0.68, gy = h * 0.22, gs = 72;
+      ctx.strokeRect(gx, gy, gs, gs);
+      for (let s = 1; s < 8; s++) {
+        ctx.beginPath();
+        ctx.moveTo(gx + (gs / 8) * s, gy);
+        ctx.lineTo(gx + (gs / 8) * s, gy + gs);
+        ctx.moveTo(gx, gy + (gs / 8) * s);
+        ctx.lineTo(gx + gs, gy + (gs / 8) * s);
+        ctx.stroke();
+      }
+      // Mid-frequency diagonal band
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.35)';
+      for (let rIdx = 2; rIdx <= 5; rIdx++) {
+        const cIdx = 7 - rIdx;
+        ctx.fillRect(gx + cIdx * 9 + 1, gy + rIdx * 9 + 1, 7, 7);
+      }
+    }
+
+    // L7: Intrinsic geometric fingerprint principal axes & radial rings (cyan)
+    if (layers.l7) {
+      const o = project({ x: 0, y: 0, z: 0 }, w, h);
+      const axX = project({ x: 1.75, y: 0, z: 0 }, w, h);
+      const axY = project({ x: 0, y: 1.75, z: 0 }, w, h);
+      const axZ = project({ x: 0, y: 0, z: 1.25 }, w, h);
+      ctx.strokeStyle = 'rgba(34, 211, 238, 0.72)';
+      ctx.lineWidth = 1.3;
+      [axX, axY, axZ].forEach(ax => {
+        ctx.beginPath();
+        ctx.moveTo(o.x, o.y);
+        ctx.lineTo(ax.x, ax.y);
+        ctx.stroke();
+        ctx.fillStyle = '#22d3ee';
+        ctx.beginPath();
+        ctx.arc(ax.x, ax.y, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    // L1: Metadata envelope bracket (emerald)
+    if (layers.l1) {
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.65)';
+      ctx.lineWidth = 1.2;
+      const pad = 42, len = 14;
+      [[pad, pad, 1, 1], [w - pad, pad, -1, 1], [pad, h - pad, 1, -1], [w - pad, h - pad, -1, -1]].forEach(([x, y, dx, dy]) => {
+        ctx.beginPath();
+        ctx.moveTo(x + dx * len, y);
+        ctx.lineTo(x, y);
+        ctx.lineTo(x, y + dy * len);
+        ctx.stroke();
+      });
+    }
+
+    if (!dragging && !reducedMotion) {
+      rotY += 0.0045;
+      tick++;
+    }
+    requestAnimationFrame(render);
+  }
+  requestAnimationFrame(render);
+
+  canvas.addEventListener('pointerdown', e => {
+    dragging = true; lastX = e.clientX; lastY = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    rotY += (e.clientX - lastX) * 0.008;
+    rotX += (e.clientY - lastY) * 0.008;
+    lastX = e.clientX; lastY = e.clientY;
+  });
+  canvas.addEventListener('pointerup', () => { dragging = false; });
+
+  function updateHud() {
+    const active = [];
+    if (layers.l1) active.push('L1 Metadata');
+    if (layers.l2) active.push('L2 geom-radial-qim-v1');
+    if (layers.l3) active.push('L3 tex-dct-qim-v1');
+    if (layers.l7) active.push('L7 geom-fp-v1');
+    document.getElementById('hudPrimary').innerHTML =
+      'ACTIVE: <strong>' + (active.length ? active.join(' + ') : 'Base Wireframe Only') + '</strong>';
+    const m = [];
+    if (layers.l2) m.push('RMSE: <strong>0.000348</strong> (Max 0.000600)');
+    if (layers.l3) m.push('PSNR: <strong>43.04 dB</strong>');
+    if (layers.l7) m.push('FP: <strong>Invariant (T/R/S/Reorder)</strong>');
+    document.getElementById('hudMetric').innerHTML = m.length ? m.join(' &bull; ') : 'Select a layer below to inspect telemetry';
+  }
+
+  document.querySelectorAll('.layer-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.layer;
+      layers[key] = !layers[key];
+      btn.setAttribute('aria-pressed', String(layers[key]));
+      updateHud();
+    });
+  });
+  updateHud();
+
+  // --- 2. Measured Adversarial Benchmark Explorer ---
+  const cases = [
+    // Geometry PASS (8 attacks)
+    { suite: 'Geometry (L2)', cat: 'geom-pass', name: 'Metadata strip (asset.extras removed)', status: 'PASS', obs: 'L2 geom-radial-qim-v1 recovered 64-bit HMAC payload intact' },
+    { suite: 'Geometry (L2)', cat: 'geom-pass', name: 'Vertex reordering / permutation', status: 'PASS', obs: 'Radial quantile shells invariant to index permutation; L7 invariant' },
+    { suite: 'Geometry (L2)', cat: 'geom-pass', name: 'Rigid 3D translation', status: 'PASS', obs: 'Centroid-normalized radial shells + L7 fingerprint unaffected' },
+    { suite: 'Geometry (L2)', cat: 'geom-pass', name: 'Arbitrary 3D rotation', status: 'PASS', obs: 'Radial distance invariance preserves QIM shell quantization' },
+    { suite: 'Geometry (L2)', cat: 'geom-pass', name: 'Uniform scaling', status: 'PASS', obs: 'RMS radius normalization preserves shell bins and L7 descriptor' },
+    { suite: 'Geometry (L2)', cat: 'geom-pass', name: 'Combined rigid + uniform scale + reorder', status: 'PASS', obs: 'Full compound similarity transform recovered with valid HMAC' },
+    { suite: 'Geometry (L2)', cat: 'geom-pass', name: '16-bit vertex quantization', status: 'PASS', obs: 'Quantization error below QIM step threshold; payload intact' },
+    { suite: 'Geometry (L2)', cat: 'geom-pass', name: '0.02% RMS Gaussian vertex noise', status: 'PASS', obs: 'Low-amplitude perturbation absorbed by radial shell aggregation' },
+    // Geometry Negative Controls (3)
+    { suite: 'Geometry (L2)', cat: 'controls', name: 'wrong_detection_key (negative control)', status: 'CTRL PASS (0 FP)', obs: 'HMAC-SHA-256 verification cleanly rejected; zero false positive' },
+    { suite: 'Geometry (L2)', cat: 'controls', name: 'unwatermarked_original (negative control)', status: 'CTRL PASS (0 FP)', obs: 'No watermark reported on untouched source geometry' },
+    { suite: 'Geometry (L2)', cat: 'controls', name: 'unrelated_asset (negative control)', status: 'CTRL PASS (0 FP)', obs: 'No watermark reported; L7 baseline similarity = 0.8390' },
+    // Geometry Known Limits / FAIL (5)
+    { suite: 'Geometry (L2)', cat: 'geom-fail', name: 'quantization_10bit (10-bit coarse quantization)', status: 'FAIL (Known Limit)', obs: 'L2 watermark defeated; L7 geom-fp-v1 similarity = 0.9998 (vs 0.8390 unrelated)' },
+    { suite: 'Geometry (L2)', cat: 'geom-fail', name: 'vertex_noise_0.25pct (0.25% RMS noise)', status: 'FAIL (Known Limit)', obs: 'L2 watermark defeated; L7 geom-fp-v1 similarity = 0.9998 (vs 0.8390 unrelated)' },
+    { suite: 'Geometry (L2)', cat: 'geom-fail', name: 'nonuniform_scaling_1.35x (anisotropic scale)', status: 'FAIL (Known Limit)', obs: 'Anisotropic distortion breaks radial shells; L7 geom-fp-v1 = 0.9363' },
+    { suite: 'Geometry (L2)', cat: 'geom-fail', name: 'laplacian_smoothing (surface filter)', status: 'FAIL (Known Limit)', obs: 'High-frequency radial offsets attenuated; L7 geom-fp-v1 = 0.9996' },
+    { suite: 'Geometry (L2)', cat: 'geom-fail', name: 'partial_geometry_65pct (65% mesh crop)', status: 'FAIL (Known Limit)', obs: 'Centroid & shell distribution shift defeats L2; L7 geom-fp-v1 = 0.8994' },
+    // Texture Suite (5 — conditional on eligible GLB base-color texture)
+    { suite: 'GLB Texture (L3)', cat: 'tex', name: 'texture_jpeg_q80 (JPEG Q80)', status: 'PASS', obs: '8x8 YCbCr mid-frequency DCT-II payload survived Q80 lossy encode' },
+    { suite: 'GLB Texture (L3)', cat: 'tex', name: 'texture_crop_75pct (top-left 75% crop)', status: 'PASS', obs: 'Block-aligned DCT-II tiles recovered payload from remaining region' },
+    { suite: 'GLB Texture (L3)', cat: 'tex', name: 'texture_brightness_shift (+15 RGB)', status: 'PASS', obs: 'DC luminance shift does not corrupt AC mid-frequency QIM bands' },
+    { suite: 'GLB Texture (L3)', cat: 'tex', name: 'texture_resize_50pct_restore (50% down/up)', status: 'PASS', obs: 'Mid-frequency band survived bilinear resample cycle (256x256 base-color texture)' },
+    { suite: 'GLB Texture (L3)', cat: 'tex-ctrl', name: 'texture_wrong_key (negative control)', status: 'CTRL PASS (0 FP)', obs: 'Authenticated payload cleanly rejected; zero false positive' },
+    // Standalone 2D Image Suite (9 — docs/benchmarks/pattern-png-standard.json: PSNR 43.04 dB, MAE 1.35)
+    { suite: '2D Image (tex-dct)', cat: 'img', name: 'image_metadata_strip_png_roundtrip', status: 'PASS', obs: 'Watermark recovered intact; L7 img-fp-v1 similarity = 0.9868' },
+    { suite: '2D Image (tex-dct)', cat: 'img', name: 'image_jpeg_q90 (JPEG Q90)', status: 'PASS', obs: 'Watermark recovered intact; L7 img-fp-v1 similarity = 0.9726' },
+    { suite: '2D Image (tex-dct)', cat: 'img', name: 'image_jpeg_q75 (JPEG Q75)', status: 'PASS', obs: 'Watermark recovered intact; L7 img-fp-v1 similarity = 0.9978' },
+    { suite: '2D Image (tex-dct)', cat: 'img-fail', name: 'image_jpeg_q50 (JPEG Q50)', status: 'FAIL (Known Limit)', obs: 'Heavy quantization defeats tex-dct-qim-v1; L7 img-fp-v1 = 0.9848' },
+    { suite: '2D Image (tex-dct)', cat: 'img', name: 'image_brightness_plus12 (+12 RGB)', status: 'PASS', obs: 'Watermark recovered intact; L7 img-fp-v1 similarity = 0.9508' },
+    { suite: '2D Image (tex-dct)', cat: 'img', name: 'image_crop_75pct (top-left 75% crop)', status: 'PASS', obs: 'Block-aligned DCT tiles recovered watermark; L7 img-fp-v1 = 0.7748' },
+    { suite: '2D Image (tex-dct)', cat: 'img-fail', name: 'image_resize_75pct (75% bilinear downscale)', status: 'FAIL (Known Limit)', obs: '8x8 DCT phase shift defeats watermark; L7 img-fp-v1 = 0.9860' },
+    { suite: '2D Image (tex-dct)', cat: 'img-ctrl', name: 'negative_unwatermarked_image', status: 'CTRL PASS (0 FP)', obs: 'No watermark reported; L7 img-fp-v1 baseline = 1.0000' },
+    { suite: '2D Image (tex-dct)', cat: 'img-ctrl', name: 'negative_wrong_key_image', status: 'CTRL PASS (0 FP)', obs: 'HMAC cleanly rejected (0 FP); L7 img-fp-v1 = 0.9868' },
+    // Standalone Audio Suite (9 — docs/benchmarks/synth-wav-standard.json: SNR 19.54 dB)
+    { suite: 'Audio (stft-qim)', cat: 'audio', name: 'audio_metadata_strip_wav_roundtrip', status: 'PASS', obs: '64-bit STFT HMAC watermark recovered; L7 audio-fp-v1 = 0.9857' },
+    { suite: 'Audio (stft-qim)', cat: 'audio', name: 'audio_gain_0.5x (-6 dB attenuation)', status: 'PASS', obs: 'Relative sub-band ratios invariant to gain; L7 audio-fp-v1 = 0.9857' },
+    { suite: 'Audio (stft-qim)', cat: 'audio', name: 'audio_mono_downmix (stereo to mono)', status: 'PASS', obs: 'Channel-symmetric embedding survives downmix; L7 audio-fp-v1 = 0.9857' },
+    { suite: 'Audio (stft-qim)', cat: 'audio', name: 'audio_additive_noise_30db (~30 dB SNR)', status: 'PASS', obs: 'Multi-frame STFT voting recovers HMAC payload; L7 audio-fp-v1 = 0.9849' },
+    { suite: 'Audio (stft-qim)', cat: 'audio', name: 'audio_resample_roundtrip (44.1 <-> 48 kHz)', status: 'PASS', obs: 'Physical Hz sub-bands (800-4640 Hz) survive resampling; L7 = 0.9779' },
+    { suite: 'Audio (stft-qim)', cat: 'audio', name: 'audio_lowpass_6khz (6 kHz low-pass)', status: 'PASS', obs: 'Mid-band payload below 4.64 kHz preserved; L7 audio-fp-v1 = 0.9595' },
+    { suite: 'Audio (stft-qim)', cat: 'audio', name: 'audio_trim_50ms (50 ms leading trim)', status: 'PASS', obs: 'Multi-frame STFT recovery succeeds across 84 frames; L7 = 0.9815' },
+    { suite: 'Audio (stft-qim)', cat: 'audio-ctrl', name: 'negative_unwatermarked_audio', status: 'CTRL PASS (0 FP)', obs: 'No watermark reported; L7 audio-fp-v1 baseline = 1.0000' },
+    { suite: 'Audio (stft-qim)', cat: 'audio-ctrl', name: 'negative_wrong_key_audio', status: 'CTRL PASS (0 FP)', obs: 'HMAC cleanly rejected (0 FP); L7 audio-fp-v1 = 0.9857' }
+  ];
+
+  const tbody = document.getElementById('benchBody');
+  const rowCount = document.getElementById('rowCount');
+
+  function renderTable(filter) {
+    const filtered = cases.filter(c => {
+      if (filter === 'all') return true;
+      if (filter === 'controls') return c.cat === 'controls' || c.cat === 'tex-ctrl' || c.cat === 'img-ctrl' || c.cat === 'audio-ctrl';
+      if (filter === 'geom-fail') return c.cat === 'geom-fail' || c.cat === 'img-fail';
+      if (filter === 'tex') return c.cat === 'tex' || c.cat === 'tex-ctrl';
+      if (filter === 'img') return c.cat === 'img' || c.cat === 'img-fail' || c.cat === 'img-ctrl';
+      if (filter === 'audio') return c.cat === 'audio' || c.cat === 'audio-ctrl';
+      return c.cat === filter;
+    });
+    rowCount.textContent = `Showing ${filtered.length} of ${cases.length} cases`;
+    tbody.innerHTML = filtered.map(c => {
+      let cls = 'badge-pass';
+      if (c.status.startsWith('FAIL')) cls = 'badge-fail';
+      else if (c.status.startsWith('CTRL')) cls = 'badge-ctrl';
+      return `<tr>
+        <td class="td-mono" style="color:var(--text-2)">${c.suite}</td>
+        <td><strong>${c.name}</strong></td>
+        <td><span class="badge ${cls}">${c.status}</span></td>
+        <td style="color:var(--text-1)">${c.obs}</td>
+      </tr>`;
+    }).join('');
+  }
+  renderTable('all');
+
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderTable(btn.dataset.filter);
+    });
+  });
+
+  // --- 3. Copy CLI snippet ---
+  document.getElementById('copyCliBtn').addEventListener('click', function () {
+    const raw = [
+      'assetdna init --vault ./studio-vault',
+      'assetdna generate-fixture --kind torus --output ./hero_torus.glb',
+      'assetdna generate-fixture --kind pattern-png --output ./pattern.png',
+      'assetdna generate-fixture --kind synth-wav --output ./synth.wav',
+      'ADNA_ID=$(assetdna register ./hero_torus.glb --vault ./studio-vault --json | python3 -c "import sys,json; print(json.load(sys.stdin)[\'asset\'][\'display_id\'])")',
+      'assetdna protect "$ADNA_ID" --output ./hero_torus_protected.glb --profile standard --vault ./studio-vault',
+      'assetdna verify ./hero_torus_protected.glb --vault ./studio-vault',
+      'assetdna compare ./hero_torus.glb ./hero_torus_protected.glb --vault ./studio-vault'
+    ].join('\n');
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(raw).then(() => {
+        this.textContent = 'Copied';
+        setTimeout(() => { this.textContent = 'Copy commands'; }, 1600);
+      });
+    }
+  });
+})();
+</script>
+</body>
+</html>
